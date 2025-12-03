@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investment ROI Calculator</title>
+</head>
+<body>
+
+    <div style="margin: 20px; max-width: 500px; border: 1px solid #333; padding: 20px;">
+        <h1 style="text-align: center; margin-bottom: 20px;">
+            Investment Return Analyzer
+        </h1>
+
+        <!-- Calculation Input Section: NEATLY STRUCTURED -->
+        <div style="border: 1px solid #999; padding: 15px; margin-bottom: 20px;">
+            <h2 style="margin: 0 0 10px 0; border-bottom: 1px solid #ccc; padding-bottom: 5px;">Input Parameters</h2>
+
+            <!-- Input Fields - Using DIVs and inline styles for clean vertical stack -->
+            <div style="margin-bottom: 10px;">
+                
+                <!-- Initial Investment -->
+                <div style="padding: 10px 0; border-bottom: 1px dashed #ccc; margin-bottom: 5px;">
+                    <label style="display: block;">
+                        <p style="margin: 0 0 5px 0; font-weight: bold;">Initial Investment ($)</p>
+                        <input type="number" id="investmentAmount" value="200" min="0.01" step="0.01"
+                               style="width: 98%; padding: 5px; border: 1px solid #666;"
+                               placeholder="e.g., 200.00" oninput="calculateInvestment()">
+                    </label>
+                </div>
+                
+                <!-- Asset Buy Price -->
+                <div style="padding: 10px 0; border-bottom: 1px dashed #ccc; margin-bottom: 5px;">
+                    <label style="display: block;">
+                        <p style="margin: 0 0 5px 0; font-weight: bold;">Asset Buy Price ($ per unit)</p>
+                        <input type="number" id="buyPrice" value="1.00" min="0.00000001" step="any"
+                               style="width: 98%; padding: 5px; border: 1px solid #666;"
+                               placeholder="e.g., 1.00" oninput="calculateInvestment()">
+                    </label>
+                </div>
+                
+                <!-- Asset Current/Sell Price -->
+                <div style="padding: 10px 0;">
+                    <label style="display: block;">
+                        <p style="margin: 0 0 5px 0; font-weight: bold;">Asset Current/Sell Price ($ per unit)</p>
+                        <input type="number" id="sellPrice" value="5.50" min="0.00000001" step="any"
+                               style="width: 98%; padding: 5px; border: 1px solid #666;"
+                               placeholder="e.g., 5.50" oninput="calculateInvestment()">
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Units Purchased Display -->
+            <div style="border-top: 2px solid #333; padding-top: 10px;">
+                <p style="margin: 0; font-size: medium; font-weight: bold;">Units Purchased</p>
+                <span id="units-bought-display" style="font-size: x-large; color: #006400;">200.00000000</span>
+                <p style="font-size: small; margin: 5px 0 0 0;">Total quantity of asset held.</p>
+            </div>
+        </div>
+
+        <!-- Financial Performance Results Display Section -->
+        <div id="results" hidden style="border: 1px solid #333; padding: 15px; margin-top: 20px;">
+            <h2 style="margin: 0 0 10px 0; border-bottom: 1px solid #ccc; padding-bottom: 5px;">Results Summary</h2>
+
+            <div id="error-message" hidden style="color: red; border: 1px dashed red; padding: 5px; margin-bottom: 10px;"></div>
+
+            <!-- Metric Grid - Simulated boxes using divs -->
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+
+                <!-- 1. Net Profit/Loss Box -->
+                <div style="flex: 1 1 45%; border: 1px solid gray; padding: 10px;">
+                    <p style="font-size: small;">Net Profit/Loss</p>
+                    <span id="net-profit" style="font-weight: bold;">$0.00</span>
+                    <p style="font-size: x-small;">Total monetary gain/loss.</p>
+                </div>
+                
+                <!-- 2. Price Change Percentage Box -->
+                <div style="flex: 1 1 45%; border: 1px solid gray; padding: 10px;">
+                    <p style="font-size: small;">Relative Change</p>
+                    <span id="price-increase-display" style="font-weight: bold;">0.00%</span>
+                    <p style="font-size: x-small;">Percentage change from buy price.</p>
+                </div>
+
+                <!-- 3. Net ROI Multiplier Box -->
+                <div style="flex: 1 1 45%; border: 1px solid gray; padding: 10px;">
+                    <p style="font-size: small;">Net ROI Multiplier</p>
+                    <span id="roi-multiplier" style="font-weight: bold;">0.00x</span>
+                    <p style="font-size: x-small;">
+                        <span id="gross-multiplier-display">0.00x Total Value</span>
+                    </p>
+                </div>
+
+                <!-- 4. Nominal Price Increase Box -->
+                <div style="flex: 1 1 45%; border: 1px solid gray; padding: 10px;">
+                    <p style="font-size: small;">Nominal Price Increase ($)</p>
+                    <span id="nominal-increase-display" style="font-weight: bold;">$0.00</span>
+                    <p style="font-size: x-small;">Absolute price change per unit.</p>
+                </div>
+
+            </div>
+            
+            <!-- Total Current Value Footer (Highlighted) -->
+            <div style="border-top: 1px solid black; padding-top: 10px; margin-top: 10px; text-align: center;">
+                <p style="font-weight: bold; color: blue;">Total Current Holding Value</p>
+                <span id="current-value-footer" style="font-size: large; font-weight: bolder; color: blue;">$0.00</span>
+            </div>
+            
+        </div>
+        
+    </div>
+
+    <script>
+        /**
+         * Parses input value as a safe float, returning null if invalid.
+         */
+        function getFloatValue(id) {
+            const element = document.getElementById(id);
+            if (!element) return null;
+            const value = parseFloat(element.value);
+            return isNaN(value) ? null : value;
+        }
+
+        /**
+         * Displays an error message and handles display reset.
+         */
+        function displayError(message) {
+            // Reset numerical displays to error state
+            document.getElementById('units-bought-display').innerText = 'N/A';
+            document.getElementById('current-value-footer').innerText = '$0.00';
+            
+            // Set all metric results to 0.00
+            const metrics = ['net-profit', 'price-increase-display', 'roi-multiplier', 'nominal-increase-display'];
+            metrics.forEach(id => {
+                const element = document.getElementById(id);
+                element.innerText = id.includes('percent') ? '0.00%' : (id.includes('x') ? '0.00x' : '$0.00');
+            });
+            document.getElementById('gross-multiplier-display').innerText = '0.00x Total Value';
+
+            // Show error
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.innerText = message;
+            errorDiv.hidden = false;
+            document.getElementById('results').hidden = false;
+        }
+
+        /**
+         * Formats a number as a currency string.
+         */
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        /**
+         * Formats a number as a percentage string.
+         */
+        function formatPercentage(percentage) {
+            return new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(percentage) + '%';
+        }
+
+        /**
+         * Calculates and displays investment returns.
+         */
+        function calculateInvestment() {
+            const investmentAmount = getFloatValue('investmentAmount');
+            const buyPrice = getFloatValue('buyPrice');
+            const sellPrice = getFloatValue('sellPrice');
+
+            const resultsDiv = document.getElementById('results');
+            const errorDiv = document.getElementById('error-message');
+            
+            // Reset error message
+            errorDiv.hidden = true;
+            
+            if (investmentAmount && buyPrice && sellPrice !== null) {
+                resultsDiv.hidden = false;
+            } else {
+                if (resultsDiv.hidden) {
+                    return;
+                }
+                return displayError('Please ensure all fields are filled with valid positive numbers.');
+            }
+
+            // --- Input Validation ---
+            if (investmentAmount <= 0) {
+                return displayError('Initial Investment must be greater than $0.');
+            }
+            if (buyPrice <= 0) {
+                return displayError('Buy Price must be greater than $0.');
+            }
+            if (sellPrice < 0) {
+                return displayError('Current/Sell Price cannot be negative.');
+            }
+
+            // --- Core Calculations ---
+            const unitsBought = investmentAmount / buyPrice;
+            const priceIncreasePct = ((sellPrice - buyPrice) / buyPrice) * 100;
+            const totalCurrentValue = unitsBought * sellPrice;
+            const netProfit = totalCurrentValue - investmentAmount;
+            const nominalPriceIncrease = sellPrice - buyPrice; 
+            
+            const grossReturnMultiplier = totalCurrentValue / investmentAmount; 
+            const netProfitMultiplier = grossReturnMultiplier - 1; 
+
+            // --- Display Units Purchased ---
+            document.getElementById('units-bought-display').innerText = unitsBought.toFixed(8);
+
+
+            // --- Display Financial Results ---
+            document.getElementById('current-value-footer').innerText = formatCurrency(totalCurrentValue);
+            document.getElementById('gross-multiplier-display').innerText = `${grossReturnMultiplier.toFixed(2)}x Total Value`;
+
+
+            // 1. Net Profit/Loss Box 
+            document.getElementById('net-profit').innerText = formatCurrency(netProfit);
+
+            // 2. Price Change Percentage Box 
+            document.getElementById('price-increase-display').innerText = formatPercentage(priceIncreasePct);
+
+            // 3. ROI Multiplier Box 
+            document.getElementById('roi-multiplier').innerText = `${netProfitMultiplier.toFixed(2)}x`;
+
+            // 4. Nominal Price Increase Box 
+            document.getElementById('nominal-increase-display').innerText = formatCurrency(nominalPriceIncrease);
+
+        }
+
+        // Run calculation once on load with default values
+        document.addEventListener('DOMContentLoaded', calculateInvestment);
+    </script>
+</body>
+</html>
+
